@@ -30,7 +30,7 @@ Every file in `js/checks` is a check and WordPress loads all of them, so you onl
 })();
 ```
 
-`blocks` is every block in the post in the order you'd read it. Give back one thing for each problem:
+`blocks` is every block in the post in the order you'd read it. Classic posts don't have blocks, so `js/classic.js` makes a list that looks the same. If your check changes a new kind of block, add how to change it to `CHANGES` in there. Give back one thing for each problem:
 
 | Name | What it's for |
 | --- | --- |

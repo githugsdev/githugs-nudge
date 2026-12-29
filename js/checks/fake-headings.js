@@ -28,8 +28,17 @@
     return body.innerHTML.trim();
   }
 
+  // A bold line with a link in it is usually a related story
+  function hasLink(html) {
+    return parse(html).querySelector("a[href]") !== null;
+  }
+
   function looksLikeHeading({ name, attributes }) {
-    if (name !== "core/paragraph" || !isAllBold(attributes.content)) {
+    if (
+      name !== "core/paragraph" ||
+      !isAllBold(attributes.content) ||
+      hasLink(attributes.content)
+    ) {
       return false;
     }
 

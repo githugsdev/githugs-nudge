@@ -20,18 +20,19 @@ Nudge can't tell you that your site meets WCAG. No plugin can. A person still ha
 
 ## Get it
 
-You need WordPress 6.6 or newer and the block editor.
+You need WordPress 6.6 or newer. It works in the classic editor and the block editor.
 
 1. Download `githugs-nudge.zip` from the [latest release](https://github.com/githugsdev/githugs-nudge/releases/latest).
 2. In WordPress go to Plugins, Add Plugin, and then Upload Plugin.
 3. Pick the zip, install it, and turn it on.
-4. Open a post and press the speech bubble with a check at the top.
+4. Open a post. In the classic editor look for the Nudge box next to your post. In the block editor press the speech bubble with a check at the top.
 
 It works in English and Spanish.
 
 ## What it doesn't look at yet
 
-- Cover photos, tables, and classic editor posts
+- Cover photos, and tables in the block editor
+- A Classic block inside of the block editor
 - Synced patterns and anything that's part of your theme
 - Color contrast
 
@@ -42,7 +43,9 @@ It works in English and Spanish.
 | `githugs-nudge.php` | Loads everything in the editor |
 | `js/nudge.js` | The parts every check uses |
 | `js/checks` | One file for each check |
-| `js/panel.js` | What you see in the editor |
+| `js/problems.js` | What you see when it finds something |
+| `js/panel.js` | Nudge in the block editor |
+| `js/classic.js` | Nudge in the classic editor |
 | `languages/es.json` | Spanish |
 | `tests` | Tests for the checks |
 

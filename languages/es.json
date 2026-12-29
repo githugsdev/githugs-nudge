@@ -10,6 +10,12 @@
   "Back": [
     "Atrás"
   ],
+  "Close": [
+    "Cerrar"
+  ],
+  "Go to the Visual tab to fix it": [
+    "Ir a la pestaña Visual para arreglarlo"
+  ],
   "Headings work like an outline. When one is missing it sounds like part of the page is gone.": [
     "Los encabezados funcionan como un esquema. Cuando falta uno parece que falta una parte de la página."
   ],
@@ -84,6 +90,9 @@
   ],
   "This skips Heading %1$d and goes to Heading %2$d": [
     "Esto se salta el Encabezado %1$d y pasa al Encabezado %2$d"
+  ],
+  "Turn on the visual editor in your profile and I can help you fix it.": [
+    "Activa el editor visual en tu perfil y te ayudo a arreglarlo."
   ],
   "What is it?": [
     "¿Qué es?"

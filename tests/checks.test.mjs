@@ -202,3 +202,15 @@ test("Spanish has every word", () => {
     assert.ok(spanish[JSON.parse(text)], text);
   }
 });
+
+// ==================== RELATED STORIES ====================
+
+test("leaves a bold line with a link in it alone", () => {
+  assert.deepEqual(
+    findIds(
+      paragraph('<strong>RELATED | <a href="/mayor">Mayor quits</a></strong>'),
+      paragraph("The vote is in January."),
+    ),
+    [],
+  );
+});

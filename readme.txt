@@ -5,7 +5,7 @@ Tags: accessibility, a11y, wcag, alt text, editor
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -35,19 +35,23 @@ It works in English and Spanish.
 
 1. Install it from Plugins, Add Plugin.
 2. Turn it on.
-3. Open a post and press the speech bubble with a check at the top.
+3. Open a post. In the classic editor look for the Nudge box next to your post. In the block editor press the speech bubble with a check at the top.
 
 == Frequently Asked Questions ==
 
 = Does it work with the classic editor? =
 
-No. It needs the block editor.
+Yes. You get a box next to your post, and it follows you when you scroll. It also works in the block editor.
 
 = Does it add anything to my site? =
 
 No. It only helps you change your post.
 
 == Changelog ==
+
+= 0.2.0 =
+* Works in the classic editor
+* Leaves bold lines with a link in them alone
 
 = 0.1.0 =
 * First version

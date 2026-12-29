@@ -49,6 +49,7 @@
 
   // The blocks people write links in and where the words are
   const TEXT_BLOCKS = {
+    "classic/link": "content",
     "core/heading": "content",
     "core/list-item": "content",
     "core/paragraph": "content",

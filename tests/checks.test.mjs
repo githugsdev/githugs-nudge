@@ -1,35 +1,37 @@
 // CHECKS
 // Run it with: npm test
+//
+// DECLARATIONS
+// PHOTOS
+// LINKS
+// HEADINGS
+// EMBEDS
+// EVERYTHING
 
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
 import { JSDOM } from "jsdom";
 
+// ==================== DECLARATIONS ====================
+
 const JS = new URL("../js/", import.meta.url);
+const CHECKS = readdirSync(new URL("checks/", JS)).map(
+  (name) => `checks/${name}`,
+);
+const FILES = [
+  "nudge.js",
+  ...CHECKS,
+  "editor.js",
+  "featured-image.js",
+  "box.js",
+];
+
+const readCode = (file) => readFileSync(new URL(file, JS), "utf8");
+
 let nudge;
-let nextId = 0;
 
-function makeBlock(name, attributes = {}, innerBlocks = [], innerContent) {
-  nextId += 1;
-  return {
-    clientId: String(nextId),
-    name: `core/${name}`,
-    attributes,
-    innerBlocks,
-    ...(innerContent && { innerContent }),
-  };
-}
-
-const paragraph = (content) => makeBlock("paragraph", { content });
-const heading = (level, content = "Title") =>
-  makeBlock("heading", { level, content });
-
-// Copied into a normal array because the page has its own kind
-const find = (...blocks) => [...nudge.findProblems(blocks)];
-const findIds = (...blocks) => find(...blocks).map(({ checkId }) => checkId);
-
-// Loads the same files WordPress does into an empty page
+// Loads the same checks WordPress does into an empty page
 beforeEach(() => {
   const { window } = new JSDOM("", { runScripts: "outside-only" });
   window.wp = {
@@ -40,201 +42,276 @@ beforeEach(() => {
     },
   };
 
-  const checks = readdirSync(new URL("checks/", JS)).sort();
-  for (const file of ["nudge.js", ...checks.map((name) => `checks/${name}`)]) {
-    window.eval(readFileSync(new URL(file, JS), "utf8"));
+  for (const file of ["nudge.js", ...CHECKS]) {
+    window.eval(readCode(file));
   }
   nudge = window.githugsNudge;
 });
 
+// Copied into a normal array because the page has its own kind
+const findIn = (post) => [...nudge.findProblems(post)];
+const find = (html) => findIn(nudge.parse(html));
+const findIds = (html) => find(html).map(({ checkId }) => checkId);
+
+// Makes a change and gives back the post
+function changeIn(html, change) {
+  const post = nudge.parse(html);
+  change(findIn(post));
+  return post;
+}
+
 // ==================== PHOTOS ====================
 
 test("finds photos with no description", () => {
-  assert.deepEqual(findIds(makeBlock("image", { url: "/cat.jpg", alt: "" })), ["alt-text"]);
-  assert.deepEqual(findIds(makeBlock("media-text", { mediaUrl: "/cat.jpg", mediaType: "image" })), ["alt-text"]);
+  assert.deepEqual(findIds('<p><img src="/cat.jpg"></p>'), ["alt-text"]);
+  assert.deepEqual(findIds('<img src="/cat.jpg" alt=" ">'), ["alt-text"]);
 });
 
 test("finds file names used as a description", () => {
-  for (const alt of ["IMG_4823", "photo.JPG", "DSC 0012", "city-council-2026"]) {
-    assert.equal(find(makeBlock("image", { url: "/city-council-2026.jpg", alt })).length, 1, alt);
+  for (const alt of [
+    "IMG_4823",
+    "photo.JPG",
+    "DSC 0012",
+    "city-council-2026",
+  ]) {
+    const html = `<img src="/city-council-2026.jpg?w=2" alt="${alt}">`;
+    assert.deepEqual(findIds(html), ["alt-text"], alt);
   }
 });
 
 test("leaves good descriptions alone", () => {
-  for (const alt of ["A cat asleep on a keyboard", "Cat", "Image of the week winners"]) {
-    assert.equal(find(makeBlock("image", { url: "/cat.jpg", alt })).length, 0, alt);
+  for (const alt of [
+    "A cat asleep on a keyboard",
+    "Cat",
+    "Image of the week winners",
+  ]) {
+    assert.deepEqual(findIds(`<img src="/cat.jpg" alt="${alt}">`), [], alt);
   }
 });
 
-test("skips empty, decorative, and video blocks", () => {
-  assert.deepEqual(
-    find(
-      makeBlock("image", {}),
-      makeBlock("image", { url: "/a.jpg", isDecorative: true }),
-      makeBlock("media-text", { mediaUrl: "/a.mp4", mediaType: "video" }),
-    ),
-    [],
+test("adds a description", () => {
+  const post = changeIn('<img src="/a.jpg">', ([{ ask }]) =>
+    ask.change('A "big" cat'),
   );
+  assert.equal(post.firstChild.alt, 'A "big" cat');
+  assert.deepEqual(findIn(post), []);
 });
 
-test("a linked photo can't be decoration", () => {
-  const [problem] = find(makeBlock("image", { url: "/a.jpg", href: "/shop" }));
+test("decoration stays skipped", () => {
+  const post = changeIn('<img src="/a.jpg">', ([{ choice }]) =>
+    choice.change(),
+  );
+  assert.equal(post.innerHTML, '<img src="/a.jpg" alt="" role="presentation">');
+  assert.deepEqual(findIn(post), []);
+});
+
+test("a photo that's a link can't be decoration", () => {
+  const [problem] = find(
+    '<a href="/shop"><img src="/a.jpg" alt="" role="presentation"></a>',
+  );
   assert.equal(problem.choice, undefined);
+  assert.equal(problem.ask.label, "Where does it go?");
 });
 
-test("decoration stays skipped on older WordPress", () => {
-  const block = makeBlock("image", { url: "/a.jpg", alt: "" });
-  const [problem] = find(block);
-  Object.assign(block.attributes, problem.choice.change().attributes);
-  assert.equal(find(block).length, 0);
+test("the featured image can't be decoration", () => {
+  const [problem] = find(
+    '<img src="/a.jpg" alt="" data-nudge-preview="/small.jpg">',
+  );
+  assert.equal(problem.title, "Your featured image needs a description");
+  assert.equal(problem.photo, "/small.jpg");
+  assert.equal(problem.choice, undefined);
 });
 
 // ==================== LINKS ====================
 
 test("finds vague links in English and Spanish", () => {
-  for (const text of ["Click here", "read more…", "<em>Here</em>", "Leer más", "¡Haz clic aquí!"]) {
-    assert.equal(find(paragraph(`Hi <a href="/x">${text}</a>`)).length, 1, text);
+  for (const text of [
+    "Click here",
+    "read more…",
+    "<em>Here</em>",
+    "Leer más",
+    "¡Haz clic aquí!",
+  ]) {
+    assert.deepEqual(
+      findIds(`<p>Hi <a href="/x">${text}</a></p>`),
+      ["vague-links"],
+      text,
+    );
   }
 });
 
 test("leaves clear links alone", () => {
-  assert.equal(find(paragraph('Read <a href="/x">the budget here</a>')).length, 0);
+  assert.deepEqual(findIds('<p>Read <a href="/x">the budget here</a></p>'), []);
+  assert.deepEqual(
+    findIds('<p><a href="/x" aria-label="Read the budget">here</a></p>'),
+    [],
+  );
+  assert.deepEqual(findIds('<p><a href="/x"></a></p>'), []);
 });
 
 test("only changes the link you're fixing", () => {
-  const block = paragraph('<a href="/a">here</a> and <a href="/b">here</a> &amp; <b>done</b>');
-  const { attributes } = find(block)[1].ask.change("the <map>");
+  const post = changeIn(
+    '<a href="/a">here</a> and <a href="/b" aria-label="more"><em>here</em></a>',
+    ([, { ask }]) => ask.change("the <map>"),
+  );
   assert.equal(
-    attributes.content,
-    '<a href="/a">here</a> and <a href="/b">the &lt;map&gt;</a> &amp; <b>done</b>',
+    post.innerHTML,
+    '<a href="/a">here</a> and <a href="/b">the &lt;map&gt;</a>',
   );
 });
 
-test("finds vague buttons", () => {
-  const block = makeBlock("button", { url: "/x", text: "Learn more" });
-  assert.equal(find(block)[0].ask.change("Q&A").attributes.text, "Q&amp;A");
+test("keeps the photo in a link", () => {
+  const post = changeIn(
+    '<a href="/a"><img src="/a.jpg" alt="A map">Click here</a>',
+    ([{ ask }]) => ask.change("See the map"),
+  );
+  assert.equal(
+    post.innerHTML,
+    '<a href="/a"><img src="/a.jpg" alt="A map">See the map</a>',
+  );
 });
 
 // ==================== HEADINGS ====================
 
 test("finds headings that skip a level", () => {
-  const [problem, ...others] = find(heading(2), heading(4), heading(4));
-  assert.equal(problem.fix.change().attributes.level, 3);
-  assert.equal(others.length, 0);
+  const post = changeIn(
+    '<h2>One</h2><h4 class="big">Two <em>things</em></h4><h4>Three</h4>',
+    (problems) => {
+      assert.equal(problems.length, 1);
+      problems[0].fix.change();
+    },
+  );
+  assert.equal(
+    post.innerHTML,
+    '<h2>One</h2><h3 class="big">Two <em>things</em></h3><h4>Three</h4>',
+  );
 });
 
 test("going back up isn't a skip", () => {
-  assert.equal(find(heading(2), heading(3), heading(4), heading(2)).length, 0);
+  assert.deepEqual(findIds("<h2>1</h2><h3>2</h3><h4>3</h4><h2>4</h2>"), []);
+});
+
+test("a post can start with a Heading 3", () => {
+  assert.deepEqual(findIds("<h3>1</h3><h3>2</h3><h4>3</h4>"), []);
+  assert.deepEqual(findIds("<h3>1</h3><h5>2</h5>"), ["heading-order"]);
+  assert.deepEqual(findIds("<h4>1</h4>"), ["heading-order"]);
 });
 
 test("finds bold text pretending to be a heading", () => {
-  const block = paragraph("<strong>What <em>happens</em> next</strong>");
-  const [problem] = find(heading(2), heading(3), block, paragraph("Hi"));
-  const { replaceWith } = problem.fix.change();
-  assert.equal(replaceWith.attributes.content, "What <em>happens</em> next");
-  assert.equal(replaceWith.attributes.level, 3);
+  const post = changeIn(
+    '<h3>One</h3><p class="big"><strong>What <em>happens</em> <b>next</b></strong></p><p>Hi</p>',
+    ([{ fix }]) => fix.change(),
+  );
+  assert.equal(
+    post.innerHTML,
+    '<h3>One</h3><h3 class="big">What <em>happens</em> next</h3><p>Hi</p>',
+  );
+});
+
+test("bold text turns into the same heading as the others", () => {
+  const [problem] = find("<p><b>Next</b></p><p>Hi</p><h3>One</h3>");
+  assert.equal(problem.fix.label, "Make it a Heading 3");
+});
+
+test("finds bold text inside of a div", () => {
+  assert.deepEqual(findIds("<div><p><b>Next</b></p><p>Hi</p></div>"), [
+    "fake-headings",
+  ]);
+  assert.deepEqual(
+    findIds('<p><b>Next</b></p><img src="/a.jpg" alt="A cat">'),
+    ["fake-headings"],
+  );
 });
 
 test("leaves normal bold text alone", () => {
   assert.deepEqual(
-    find(
-      paragraph("<strong>Note:</strong> bring a coat"),
-      paragraph("<strong>Please bring a coat.</strong>"),
-      makeBlock("quote", {}, [paragraph("Hi"), paragraph("<strong>Jane</strong>")]),
-      paragraph("<strong>The end</strong>"),
-    ),
+    findIds(`
+      <p><strong>Note:</strong> bring a coat</p>
+      <p><strong>Please bring a coat.</strong></p>
+      <blockquote><p>Hi</p><p><strong>Jane</strong></p></blockquote>
+      <p><strong>RELATED | <a href="/mayor">Mayor quits</a></strong></p>
+      <p><strong> </strong></p>
+      <p><strong>The end</strong></p>
+      <p>&nbsp;</p>
+    `),
     [],
   );
 });
 
 test("remembers when you leave it bold", () => {
-  const block = paragraph("<strong>Hello</strong>");
-  block.attributes.metadata = { name: "Mine" };
-  const [problem] = find(block, paragraph("Hi"));
-  Object.assign(block.attributes, problem.choice.change().attributes);
-  assert.equal(block.attributes.metadata.name, "Mine");
-  assert.equal(find(block, paragraph("Hi")).length, 0);
+  const post = changeIn(
+    '<p data-nudge-skip="something-else"><b>Hello</b></p><p>Hi</p>',
+    ([{ choice }]) => choice.change(),
+  );
+  assert.equal(
+    post.firstChild.dataset.nudgeSkip,
+    "something-else fake-headings",
+  );
+  assert.deepEqual(findIn(post), []);
 });
 
 // ==================== EMBEDS ====================
 
-const EMBED = '<div data-x="1 > 0"><iframe src="https://www.facebook.com/a?b=1&c=2"></iframe><script>"<b>"</script></div>';
-const NAMED = EMBED.replace("<iframe", '<iframe title="The &quot;vote&quot;"');
-
-test("names embeds without touching the rest of the code", () => {
-  const [old] = find(makeBlock("html", { content: EMBED }));
-  assert.equal(old.quote, "facebook.com");
-  assert.equal(old.ask.change('The "vote"').attributes.content, NAMED);
-
-  const [current] = find(makeBlock("html", {}, [], [EMBED, null]));
-  assert.deepEqual([...current.ask.change('The "vote"').innerContent], [NAMED, null]);
+test("names embeds you pasted in", () => {
+  const post = changeIn(
+    '<iframe src="https://www.facebook.com/a" title=""></iframe><iframe title="Map" src="/b"></iframe>',
+    (problems) => {
+      assert.equal(problems.length, 1);
+      assert.equal(problems[0].quote, "facebook.com");
+      problems[0].ask.change("A video");
+    },
+  );
+  assert.equal(post.firstChild.title, "A video");
 });
 
-test("replaces an empty name and leaves good ones alone", () => {
-  const html = '<iframe title="" src="/a"></iframe><iframe title="Map" src="/b"></iframe>';
-  const problems = find(makeBlock("html", { content: html }));
-  assert.equal(problems.length, 1);
-  assert.equal(
-    problems[0].ask.change("$& video").attributes.content,
-    '<iframe title="$&amp; video" src="/a"></iframe><iframe title="Map" src="/b"></iframe>',
+test("names embeds in the Visual tab once", () => {
+  const post = changeIn(
+    '<span data-mce-object="iframe" data-mce-p-src="https://example.org/a"><iframe src="about:blank"></iframe></span>',
+    (problems) => {
+      assert.equal(problems.length, 1);
+      assert.equal(problems[0].quote, "example.org");
+      problems[0].ask.change("A map");
+    },
   );
+  assert.equal(post.firstChild.getAttribute("data-mce-p-title"), "A map");
+  assert.equal(post.querySelector("iframe").title, "A map");
+  assert.deepEqual(findIn(post), []);
 });
 
 // ==================== EVERYTHING ====================
 
-test("goes in the order you read the post and looks inside groups", () => {
+test("goes in the order you read the post and looks inside of everything", () => {
   assert.deepEqual(
-    findIds(
-      makeBlock("group", {}, [paragraph('<a href="/x">here</a>')]),
-      makeBlock("image", { url: "/a.jpg" }),
-      heading(4),
-    ),
-    ["vague-links", "alt-text", "heading-order"],
+    findIds(`
+      <ul><li>Parks<ul><li><a href="/x">here</a></li></ul></li></ul>
+      <table><tr><td><a href="/a"><img src="/a.jpg"></a></td></tr></table>
+      <h4>Budget</h4>
+      <iframe src="/map"></iframe>
+      <p><a href="/x">Read more</a></p>
+    `),
+    ["vague-links", "alt-text", "heading-order", "embed-titles", "vague-links"],
   );
 });
 
-test("Spanish has every word", () => {
-  const spanish = JSON.parse(readFileSync(new URL("../languages/es.json", import.meta.url)));
-  const files = ["panel.js", ...readdirSync(new URL("checks/", JS)).map((name) => `checks/${name}`)];
-  const code = files.map((file) => readFileSync(new URL(file, JS), "utf8")).join("\n");
-
-  for (const [, text] of code.matchAll(/__?n?\(\s*("(?:[^"\\]|\\.)*"),/g)) {
-    assert.ok(spanish[JSON.parse(text)], text);
-  }
-});
-
-// ==================== RELATED STORIES ====================
-
-test("leaves a bold line with a link in it alone", () => {
+test("skips what the editor adds for itself", () => {
   assert.deepEqual(
-    findIds(
-      paragraph('<strong>RELATED | <a href="/mayor">Mayor quits</a></strong>'),
-      paragraph("The vote is in January."),
-    ),
+    findIds(`
+      <div class="wpview"><iframe src="/a"></iframe><img src="/a.jpg"></div>
+      <img class="mce-wp-more" src="/a.gif">
+      <img data-mce-object="video" src="/a.gif">
+      <p data-mce-bogus="all"><a href="/a">here</a></p>
+    `),
     [],
   );
 });
 
-// ==================== FEATURED IMAGE ====================
+test("Spanish has every word and nothing extra", () => {
+  const { "": info, ...spanish } = JSON.parse(readCode("../languages/es.json"));
+  const code = FILES.map(readCode).join("\n");
+  const words = [
+    ...code.matchAll(/\b_[_n]\(\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/g),
+  ].map(([, text]) => new Function(`return ${text}`)());
 
-test("checks the featured image and always asks for a description", () => {
-  const [problem] = find(
-    makeBlock("paragraph", { content: "Hi" }),
-    { ...makeBlock("image", { url: "/a.jpg", alt: "" }), name: "nudge/featured-image" },
-  );
-  assert.equal(problem.title, "Your featured image needs a description");
-  assert.equal(problem.choice, undefined);
-});
-
-// ==================== WHERE A POST STARTS ====================
-
-test("a post can start with a Heading 3", () => {
-  assert.equal(find(heading(3), heading(3), heading(4)).length, 0);
-  assert.deepEqual(findIds(heading(3), heading(5)), ["heading-order"]);
-  assert.deepEqual(findIds(heading(4)), ["heading-order"]);
-});
-
-test("bold text turns into the same heading as the others", () => {
-  const [problem] = find(paragraph("<b>Next</b>"), paragraph("Hi"), heading(3));
-  assert.equal(problem.fix.change().replaceWith.attributes.level, 3);
+  assert.equal(info.lang, "es");
+  assert.deepEqual(new Set(Object.keys(spanish)), new Set(words));
 });

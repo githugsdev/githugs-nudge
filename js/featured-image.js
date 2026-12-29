@@ -2,100 +2,136 @@
 // Made by githugs
 //
 // The featured image isn't in your post. Its description is saved with the photo in
-// the Media Library, so this gets it and saves it there. Both editors use it
+// the Media Library, so this gets it and saves it there
+//
+// READING
+// SAVING
+// WATCHING
 
 (() => {
   const { apiFetch } = wp;
-  const { useEffect, useState } = wp.element;
+  const { parse } = window.githugsNudge;
 
-  const getPath = (id) => `/wp/v2/media/${id}`;
+  // A tiny post with only your featured image in it, so the checks can read it
+  let post;
 
-  async function loadPhoto(id) {
+  // ==================== READING ====================
+
+  // WordPress uses -1 when there isn't one
+  function getId() {
+    return Number(document.getElementById("_thumbnail_id")?.value ?? -1);
+  }
+
+  function getPath(id) {
+    return `/wp/v2/media/${id}`;
+  }
+
+  function makePost({
+    alt_text: alt,
+    media_details: details,
+    source_url: url,
+  }) {
+    const body = parse("<img>");
+    const preview = details?.sizes?.medium?.source_url ?? url;
+
+    body.firstChild.alt = alt;
+    body.firstChild.setAttribute("src", url);
+    body.firstChild.dataset.nudgePreview = preview;
+    return body;
+  }
+
+  async function load(id) {
+    if (id <= 0) {
+      return undefined;
+    }
+
     try {
-      const photo = await apiFetch({
-        path: `${getPath(id)}?_fields=id,alt_text,source_url,media_details`,
-      });
-      const { medium } = photo.media_details?.sizes ?? {};
-
-      return {
-        id,
-        alt: photo.alt_text,
-        url: photo.source_url,
-        preview: medium?.source_url ?? photo.source_url,
-      };
+      return makePost(
+        await apiFetch({
+          path: `${getPath(id)}?_fields=alt_text,media_details,source_url`,
+        }),
+      );
     } catch {
       // If I can't read it then I don't know if it's wrong
       return undefined;
     }
   }
 
-  // You can change the description in the Media Library too, so I look again when it closes
-  function watchMediaLibrary(onClose) {
+  function isFeatured(element) {
+    return post?.contains(element) ?? false;
+  }
+
+  // ==================== SAVING ====================
+
+  // Says if it worked
+  async function save(alt) {
+    try {
+      const saved = await apiFetch({
+        path: getPath(getId()),
+        method: "POST",
+        data: { alt_text: alt },
+      });
+      post = makePost(saved);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // ==================== WATCHING ====================
+
+  function watch(onChange) {
+    let lastId;
     let wasOpen = false;
 
-    const watcher = new MutationObserver(() => {
+    async function update() {
+      const id = getId();
+      const found = await load(id);
+
+      // You could've picked another one while this was loading
+      if (id === getId()) {
+        lastId = id;
+        post = found;
+        onChange();
+      }
+    }
+
+    // WordPress swaps out everything in the Featured image box when you pick a new one
+    function handleBoxChange() {
+      if (getId() !== lastId) {
+        update();
+      }
+    }
+
+    // You can change the description in the Media Library too, so I look again when it closes
+    function handleBodyChange() {
       const isOpen = document.body.classList.contains("modal-open");
+
       if (wasOpen && !isOpen) {
-        onClose();
+        update();
       }
       wasOpen = isOpen;
+    }
+
+    const featuredBox = document.getElementById("postimagediv");
+    if (!featuredBox) {
+      return;
+    }
+
+    new MutationObserver(handleBoxChange).observe(featuredBox, {
+      childList: true,
+      subtree: true,
     });
-
-    watcher.observe(document.body, { attributeFilter: ["class"] });
-    return () => watcher.disconnect();
+    new MutationObserver(handleBodyChange).observe(document.body, {
+      attributeFilter: ["class"],
+    });
+    update();
   }
 
-  // Gives back something that looks like a block so the checks can read it
-  function useFeaturedImage(id) {
-    const [photo, setPhoto] = useState();
-
-    useEffect(() => {
-      let isCurrent = true;
-
-      async function load() {
-        const found = id > 0 ? await loadPhoto(id) : undefined;
-        if (isCurrent) {
-          setPhoto(found);
-        }
-      }
-
-      load();
-      const stopWatching = watchMediaLibrary(load);
-      return () => {
-        isCurrent = false;
-        stopWatching();
-      };
-    }, [id]);
-
-    // Says if it worked
-    async function save({ alt }) {
-      try {
-        await apiFetch({
-          path: getPath(id),
-          method: "POST",
-          data: { alt_text: alt },
-        });
-        setPhoto({ ...photo, alt });
-        return true;
-      } catch {
-        return false;
-      }
-    }
-
-    // It takes a moment to load a new one
-    if (photo?.id !== id) {
-      return undefined;
-    }
-
-    const { alt, preview, url } = photo;
-    return {
-      clientId: `featured-image-${id}`,
-      name: "nudge/featured-image",
-      attributes: { alt, preview, url },
-      innerBlocks: [],
-      save,
-    };
-  }
-
-  window.githugsNudge.useFeaturedImage = useFeaturedImage;
+  window.githugsNudge.featuredImage = {
+    getPost: () => post,
+    isFeatured,
+    save,
+    watch,
+  };
 })();

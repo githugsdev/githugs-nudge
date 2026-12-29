@@ -1,80 +1,103 @@
 // NUDGE
 // Made by githugs
 //
-// The part every check uses. A check looks at the blocks in a post and says what
-// it found. It never changes anything, panel.js does that when you press a button.
+// The part every check uses. A check looks at your post and says what it found
+// It never changes anything until you press a button
 //
+// DECLARATIONS
 // CHECKS
-// BLOCKS
-// TEXT
+// READING THE POST
+// CHANGING THE POST
 
 window.githugsNudge = (() => {
-  // ==================== CHECKS ====================
+  // ==================== DECLARATIONS ====================
 
   const checks = [];
+
+  // Things the editor adds for itself. They never make it into your post
+  const EDITOR_ONLY = [
+    ".wpview",
+    ".mce-wp-more",
+    ".mce-wp-nextpage",
+    '[data-mce-object]:not([data-mce-object="iframe"])',
+    '[data-mce-object="iframe"] > *',
+    "[data-mce-bogus]",
+    "[data-wp-preserve]",
+    "script",
+    "style",
+  ].join();
+
+  // ==================== CHECKS ====================
 
   function addCheck(check) {
     checks.push(check);
   }
 
-  // Someone already said this one is fine
-  function isSkipped(block, checkId) {
-    return Boolean(block.attributes.metadata?.nudgeSkip?.includes(checkId));
-  }
-
-  // Saved with the block, so it stays skipped the next time you open the post
-  function skip(block, checkId) {
-    const metadata = block.attributes.metadata ?? {};
-    const nudgeSkip = [...(metadata.nudgeSkip ?? []), checkId];
-    return { attributes: { metadata: { ...metadata, nudgeSkip } } };
-  }
-
   // Goes in the order you'd read the post
-  function findProblems(blocks) {
-    const flat = flatten(blocks);
-    const order = new Map(flat.map((block, index) => [block.clientId, index]));
-
+  function findProblems(post) {
     return checks
-      .flatMap((check) =>
-        check
-          .find(flat)
-          .filter(({ block }) => !isSkipped(block, check.id))
-          .map((problem, index) => ({
-            ...problem,
-            id: `${check.id}-${problem.block.clientId}-${problem.part ?? index}`,
-            checkId: check.id,
-          })),
+      .flatMap(({ id, find }) =>
+        find(post)
+          .filter(({ element }) => !isSkipped(element, id))
+          .map((problem) => ({ ...problem, checkId: id })),
       )
-      .sort((a, b) => order.get(a.block.clientId) - order.get(b.block.clientId));
+      .sort((a, b) => comparePlaces(a.element, b.element));
   }
 
-  // ==================== BLOCKS ====================
+  function comparePlaces(a, b) {
+    if (a === b) {
+      return 0;
+    }
 
-  // Blocks can be inside of other blocks. This puts them all in one list
-  function flatten(blocks) {
-    return blocks.flatMap((block) => [
-      block,
-      ...flatten(block.innerBlocks ?? []),
-    ]);
+    const isBefore =
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
+    return isBefore ? -1 : 1;
   }
 
-  // ==================== TEXT ====================
+  // ==================== READING THE POST ====================
+
+  function findAll(post, selector) {
+    return [...post.querySelectorAll(selector)].filter(
+      (element) => !element.closest(EDITOR_ONLY),
+    );
+  }
+
+  function getText(element) {
+    return element.textContent.replace(/\s+/g, " ").trim();
+  }
 
   // Reads HTML without running it or loading anything in it
   function parse(html) {
-    return new DOMParser().parseFromString(String(html ?? ""), "text/html").body;
+    return new DOMParser().parseFromString(html, "text/html").body;
   }
 
-  function getText(html) {
-    return parse(html).textContent.replace(/\s+/g, " ").trim();
+  // ==================== CHANGING THE POST ====================
+
+  // You can't rename a tag, so this makes a new one and moves everything over
+  function swapTag(element, tag) {
+    const swapped = element.ownerDocument.createElement(tag);
+
+    for (const { name, value } of element.attributes) {
+      swapped.setAttribute(name, value);
+    }
+    swapped.append(...element.childNodes);
+    element.replaceWith(swapped);
+    return swapped;
   }
 
-  // Makes what someone typed safe to put in HTML
-  function toHtml(text) {
-    const element = parse("");
-    element.textContent = text;
-    return element.innerHTML;
+  function getSkipped(element) {
+    return element.dataset.nudgeSkip?.split(" ") ?? [];
   }
 
-  return { addCheck, findProblems, skip, parse, getText, toHtml };
+  // Someone already said this one is fine
+  function isSkipped(element, checkId) {
+    return getSkipped(element).includes(checkId);
+  }
+
+  // Saved in the post, so it stays skipped the next time you open it
+  function skip(element, checkId) {
+    element.dataset.nudgeSkip = [...getSkipped(element), checkId].join(" ");
+  }
+
+  return { addCheck, findAll, findProblems, getText, parse, skip, swapTag };
 })();

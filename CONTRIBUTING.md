@@ -5,45 +5,52 @@
 Every file in `js/checks` is a check and WordPress loads all of them, so you only have to add a file.
 
 ```js
+// HEADINGS WITH NOTHING IN THEM
+// WCAG 1.3.1
+
 (() => {
   const { __ } = wp.i18n;
-  const { addCheck } = window.githugsNudge;
+  const { addCheck, findAll, getText } = window.githugsNudge;
+
+  function describe(heading) {
+    return {
+      element: heading,
+      title: __("This heading is empty", "githugs-nudge"),
+      why: __("A screen reader still says it's there.", "githugs-nudge"),
+      ask: {
+        label: __("What should it say?", "githugs-nudge"),
+        help: __("A few words are enough.", "githugs-nudge"),
+        change(answer) {
+          heading.textContent = answer;
+        },
+      },
+    };
+  }
 
   addCheck({
     id: "empty-headings",
-
-    find(blocks) {
-      return blocks
-        .filter(({ name, attributes }) => name === "core/heading" && !String(attributes.content ?? ""))
-        .map((block) => ({
-          block,
-          title: __("This heading is empty", "githugs-nudge"),
-          why: __("A screen reader still says it's there.", "githugs-nudge"),
-          ask: {
-            label: __("What should it say?", "githugs-nudge"),
-            help: __("A few words are enough.", "githugs-nudge"),
-            change: (answer) => ({ attributes: { content: answer } }),
-          },
-        }));
-    },
+    find: (post) =>
+      findAll(post, "h1, h2, h3, h4, h5, h6")
+        .filter((heading) => getText(heading) === "")
+        .map(describe),
   });
 })();
 ```
 
-`blocks` is every block in the post in the order you'd read it. Classic posts don't have blocks, so `js/classic.js` makes a list that looks the same. If your check changes a new kind of block, add how to change it to `CHANGES` in there. Give back one thing for each problem:
+`post` is the element with your post in it. Use `findAll` instead of `querySelectorAll` because it skips what the editor adds for itself. Give back one thing for each problem:
 
 | Name | What it's for |
 | --- | --- |
-| `block` | The block with the problem |
+| `element` | The element with the problem |
 | `title` | What's wrong |
 | `why` | Who it's hard for |
 | `quote` | The words from the post, if there are any |
-| `part` | Tells two problems in the same block apart |
+| `photo` | The address of the photo, if there is one |
 | `ask` | A question. `change` gets the answer |
 | `fix` | A button that fixes it |
 | `choice` | A second button, like "Leave it bold" |
 
-`change` gives back what to change and the panel does it. It can be `{ attributes }` or `{ replaceWith: { name, attributes } }`. If the answer goes inside of HTML, use `toHtml(answer)` first.
+`change` only runs when someone presses the button. Change the element right there and undo works by itself. If the button means "this one is fine", use `skip(element, "your-check-id")` and it stays skipped.
 
 ## How to write the words
 

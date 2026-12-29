@@ -1,15 +1,15 @@
 === Nudge ===
 Contributors: kirenia
 Donate link: https://ko-fi.com/githugs
-Tags: accessibility, a11y, wcag, alt text, editor
+Tags: accessibility, a11y, wcag, alt text, classic editor
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Spellcheck for accessibility. It finds the small things that make a post hard to use and helps you fix them right in the editor.
+Spellcheck for accessibility. It finds the small things that make a post hard to use and helps you fix them right in the classic editor.
 
 == Description ==
 
@@ -18,7 +18,7 @@ Nudge shows you one problem at a time with the fix right there. It's for people 
 It finds:
 
 * Photos with no description, or a file name as the description. It checks your featured image too
-* Links and buttons that say things like "click here"
+* Links that say things like "click here"
 * Bold text pretending to be a heading
 * Headings that skip a level
 * Pasted embeds with no name
@@ -35,19 +35,23 @@ It works in English and Spanish.
 
 1. Install it from Plugins, Add Plugin.
 2. Turn it on.
-3. Open a post. In the classic editor look for the Nudge box next to your post. In the block editor press the speech bubble with a check at the top.
+3. Open a post and look for the Nudge box next to it.
 
 == Frequently Asked Questions ==
 
-= Does it work with the classic editor? =
+= Does it work with the block editor? =
 
-Yes. You get a box next to your post, and it follows you when you scroll. It also works in the block editor.
+No. It's only for the classic editor. You get a box next to your post, and it follows you when you scroll.
 
 = Does it add anything to my site? =
 
 No. It only helps you change your post.
 
 == Changelog ==
+
+= 0.4.0 =
+* Only for the classic editor now
+* Keeps the photo when you fix a link that has one
 
 = 0.3.0 =
 * Checks your featured image

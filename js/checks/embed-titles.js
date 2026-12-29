@@ -1,96 +1,70 @@
 // EMBEDS WITH NO NAME
 // WCAG 4.1.2
 //
-// WordPress names the embeds it makes by itself. The ones you paste into a
-// Custom HTML block don't get a name unless you add it.
+// WordPress names the embeds it makes by itself. The ones you paste in don't get
+// a name unless you add it
 
 (() => {
   const { __ } = wp.i18n;
-  const { addCheck, parse } = window.githugsNudge;
+  const { addCheck, findAll } = window.githugsNudge;
 
-  const IFRAME_TAG = /<iframe\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi;
-  const TITLE = /\s+title\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i;
+  // The Visual tab puts your embed inside of its own box and keeps the real
+  // values in data-mce-p-
+  const EMBED = 'iframe, [data-mce-object="iframe"]';
+  const SAVED = "data-mce-p-";
 
-  function escapeQuotes(text) {
-    return text
-      .replaceAll("&", "&amp;")
-      .replaceAll('"', "&quot;")
-      .replaceAll("<", "&lt;");
+  function getValue(embed, name) {
+    return (
+      embed.getAttribute(`${SAVED}${name}`) ?? embed.getAttribute(name) ?? ""
+    );
   }
 
-  // Only touches the one tag so the rest of your code stays how you pasted it
-  function addTitle(html, position, title) {
-    let current = -1;
-
-    return html.replace(IFRAME_TAG, (tag) => {
-      current += 1;
-      return current === position
-        ? tag
-            .replace(TITLE, "")
-            .replace(/^<iframe/i, () => `<iframe title="${escapeQuotes(title)}"`)
-        : tag;
-    });
-  }
-
-  function getSiteName(tag) {
-    const src = parse(tag).querySelector("iframe")?.getAttribute("src") ?? "";
-
+  function getSiteName(embed) {
     try {
-      return new URL(src, "https://example.com").hostname.replace(/^www\./, "");
+      const { hostname } = new URL(
+        getValue(embed, "src"),
+        "https://example.com",
+      );
+      return hostname.replace(/^www\./, "");
     } catch {
       return "";
     }
   }
 
-  function hasTitle(tag) {
-    return Boolean(
-      parse(tag).querySelector("iframe")?.getAttribute("title")?.trim(),
-    );
+  function addName(embed, answer) {
+    if (embed.matches("iframe")) {
+      embed.title = answer;
+      return;
+    }
+    embed.setAttribute(`${SAVED}title`, answer);
+    embed.querySelector("iframe")?.setAttribute("title", answer);
   }
 
-  // WordPress 7.1 keeps the code in pieces with a null where another block goes.
-  // Older ones keep it all in one attribute
-  function getPieces({ attributes, innerContent }) {
-    return innerContent ?? [String(attributes.content ?? "")];
-  }
-
-  function changePiece(block, index, html) {
-    return block.innerContent
-      ? { innerContent: block.innerContent.with(index, html) }
-      : { attributes: { content: html } };
-  }
-
-  function findInPiece(block, html, index) {
-    return (html?.match(IFRAME_TAG) ?? []).flatMap((tag, position) =>
-      hasTitle(tag)
-        ? []
-        : {
-            block,
-            part: `${index}-${position}`,
-            quote: getSiteName(tag),
-            title: __("This embed needs a name", "githugs-nudge"),
-            why: __("Without one a screen reader only says \"frame\" and people have to guess what's in it.", "githugs-nudge"),
-            ask: {
-              label: __("What is it?", "githugs-nudge"),
-              help: __("Something like \"Video of the city council meeting\".", "githugs-nudge"),
-              change: (answer) =>
-                changePiece(block, index, addTitle(html, position, answer)),
-            },
-          },
-    );
+  function describe(embed) {
+    return {
+      element: embed,
+      quote: getSiteName(embed),
+      title: __("This embed needs a name", "githugs-nudge"),
+      why: __(
+        'Without one a screen reader only says "frame" and people have to guess what\'s in it.',
+        "githugs-nudge",
+      ),
+      ask: {
+        label: __("What is it?", "githugs-nudge"),
+        help: __(
+          'Something like "Video of the city council meeting".',
+          "githugs-nudge",
+        ),
+        change: (answer) => addName(embed, answer),
+      },
+    };
   }
 
   addCheck({
     id: "embed-titles",
-
-    find(blocks) {
-      return blocks
-        .filter(({ name }) => name === "core/html")
-        .flatMap((block) =>
-          getPieces(block).flatMap((html, index) =>
-            findInPiece(block, html, index),
-          ),
-        );
-    },
+    find: (post) =>
+      findAll(post, EMBED)
+        .filter((embed) => getValue(embed, "title").trim() === "")
+        .map(describe),
   });
 })();

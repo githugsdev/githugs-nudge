@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       Nudge
  * Plugin URI:        https://githugs.dev/a11y/
- * Description:       Spellcheck for accessibility. It finds the small things that make a post hard to use and helps you fix them right in the editor.
- * Version:           0.3.0
+ * Description:       Spellcheck for accessibility. It finds the small things that make a post hard to use and helps you fix them right in the classic editor.
+ * Version:           0.4.0
  * Requires at least: 6.6
  * Requires PHP:      7.4
  * Author:            GitHugs
@@ -17,78 +17,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const GITHUGS_NUDGE_VERSION = '0.3.0';
+const GITHUGS_NUDGE_VERSION = '0.4.0';
 
-/**
- * Loads the checks and what shows them. Both editors use these.
- */
-function githugs_nudge_load_checks() {
-	$url = plugin_dir_url( __FILE__ );
-
-	wp_enqueue_script(
-		'githugs-nudge',
-		$url . 'js/nudge.js',
-		array( 'wp-i18n' ),
-		GITHUGS_NUDGE_VERSION,
-		true
-	);
-
-	githugs_nudge_load_spanish();
-
-	// Every file in js/checks is a check, so adding one is adding a file.
-	$last = 'githugs-nudge';
-
-	foreach ( glob( __DIR__ . '/js/checks/*.js' ) as $file ) {
-		$handle = 'githugs-nudge-' . basename( $file, '.js' );
-		wp_enqueue_script( $handle, $url . 'js/checks/' . basename( $file ), array( $last ), GITHUGS_NUDGE_VERSION, true );
-		$last = $handle;
-	}
-
-	wp_enqueue_script(
-		'githugs-nudge-featured-image',
-		$url . 'js/featured-image.js',
-		array( $last, 'wp-api-fetch', 'wp-element' ),
-		GITHUGS_NUDGE_VERSION,
-		true
-	);
-
-	wp_enqueue_script(
-		'githugs-nudge-problems',
-		$url . 'js/problems.js',
-		array( 'githugs-nudge-featured-image', 'wp-a11y', 'wp-components', 'wp-element' ),
-		GITHUGS_NUDGE_VERSION,
-		true
-	);
-
-	wp_enqueue_style(
-		'githugs-nudge',
-		$url . 'css/nudge.css',
-		array( 'wp-components' ),
-		GITHUGS_NUDGE_VERSION
-	);
-}
-
-/**
- * Loads Nudge in the block editor. Your visitors never download any of it.
- */
-function githugs_nudge_load_editor() {
-	$screen = get_current_screen();
-
-	if ( ! $screen || 'post' !== $screen->base ) {
-		return;
-	}
-
-	githugs_nudge_load_checks();
-
-	wp_enqueue_script(
-		'githugs-nudge-panel',
-		plugin_dir_url( __FILE__ ) . 'js/panel.js',
-		array( 'githugs-nudge-problems', 'wp-block-editor', 'wp-blocks', 'wp-data', 'wp-editor', 'wp-plugins' ),
-		GITHUGS_NUDGE_VERSION,
-		true
-	);
-}
-add_action( 'enqueue_block_editor_assets', 'githugs_nudge_load_editor' );
+// ==================== WHERE IT SHOWS UP ====================
 
 /**
  * If this is a post in the classic editor.
@@ -104,27 +35,7 @@ function githugs_nudge_is_classic() {
 }
 
 /**
- * Loads Nudge in the classic editor.
- */
-function githugs_nudge_load_classic() {
-	if ( ! githugs_nudge_is_classic() ) {
-		return;
-	}
-
-	githugs_nudge_load_checks();
-
-	wp_enqueue_script(
-		'githugs-nudge-classic',
-		plugin_dir_url( __FILE__ ) . 'js/classic.js',
-		array( 'githugs-nudge-problems', 'editor', 'jquery' ),
-		GITHUGS_NUDGE_VERSION,
-		true
-	);
-}
-add_action( 'admin_enqueue_scripts', 'githugs_nudge_load_classic' );
-
-/**
- * The Nudge box next to a classic post.
+ * The Nudge box next to your post.
  */
 function githugs_nudge_add_box() {
 	if ( githugs_nudge_is_classic() ) {
@@ -134,7 +45,7 @@ function githugs_nudge_add_box() {
 add_action( 'add_meta_boxes', 'githugs_nudge_add_box' );
 
 /**
- * What goes in the box. js/classic.js fills it in.
+ * What goes in the box. js/box.js fills it in.
  */
 function githugs_nudge_show_box() {
 	echo '<div id="githugs-nudge-box"></div>';
@@ -150,10 +61,52 @@ function githugs_nudge_add_publish_spot() {
 }
 add_action( 'post_submitbox_start', 'githugs_nudge_add_publish_spot' );
 
+// ==================== LOADING IT ====================
+
+/**
+ * Loads one file from the js folder and gives back its name so the next one can wait for it.
+ *
+ * @param string   $file  The file with no ending, like checks/alt-text.
+ * @param string[] $needs What has to load first.
+ */
+function githugs_nudge_add_script( $file, $needs ) {
+	$name = 'githugs-nudge-' . basename( $file );
+
+	wp_enqueue_script( $name, plugins_url( "js/$file.js", __FILE__ ), $needs, GITHUGS_NUDGE_VERSION, true );
+
+	return $name;
+}
+
+/**
+ * Loads Nudge next to your post. Your visitors never download any of it.
+ */
+function githugs_nudge_load() {
+	if ( ! githugs_nudge_is_classic() ) {
+		return;
+	}
+
+	wp_enqueue_style( 'githugs-nudge', plugins_url( 'css/nudge.css', __FILE__ ), array(), GITHUGS_NUDGE_VERSION );
+
+	$last = githugs_nudge_add_script( 'nudge', array( 'wp-i18n' ) );
+	githugs_nudge_add_spanish( $last );
+
+	// Every file in js/checks is a check, so adding one is adding a file.
+	foreach ( glob( __DIR__ . '/js/checks/*.js' ) as $check ) {
+		$last = githugs_nudge_add_script( 'checks/' . basename( $check, '.js' ), array( $last ) );
+	}
+
+	$last = githugs_nudge_add_script( 'editor', array( $last, 'editor', 'jquery' ) );
+	$last = githugs_nudge_add_script( 'featured-image', array( $last, 'wp-api-fetch' ) );
+	githugs_nudge_add_script( 'box', array( $last, 'wp-a11y' ) );
+}
+add_action( 'admin_enqueue_scripts', 'githugs_nudge_load' );
+
 /**
  * One Spanish file covers every kind of Spanish WordPress has.
+ *
+ * @param string $script The script that needs the words.
  */
-function githugs_nudge_load_spanish() {
+function githugs_nudge_add_spanish( $script ) {
 	if ( 0 !== strpos( determine_locale(), 'es' ) ) {
 		return;
 	}
@@ -162,7 +115,7 @@ function githugs_nudge_load_spanish() {
 
 	if ( $words ) {
 		wp_add_inline_script(
-			'githugs-nudge',
+			$script,
 			sprintf( 'wp.i18n.setLocaleData( %s, "githugs-nudge" );', wp_json_encode( $words ) ),
 			'before'
 		);

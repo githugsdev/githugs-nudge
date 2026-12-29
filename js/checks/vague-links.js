@@ -3,7 +3,7 @@
 
 (() => {
   const { __ } = wp.i18n;
-  const { addCheck, getText, parse, toHtml } = window.githugsNudge;
+  const { addCheck, findAll, getText } = window.githugsNudge;
 
   // LIST TO EDIT. Lowercase with no punctuation
   const VAGUE = new Set([
@@ -47,16 +47,6 @@
     "ver mas",
   ]);
 
-  // The blocks people write links in and where the words are
-  const TEXT_BLOCKS = {
-    "classic/link": "content",
-    "core/heading": "content",
-    "core/list-item": "content",
-    "core/paragraph": "content",
-    "core/preformatted": "content",
-    "core/verse": "content",
-  };
-
   function isVague(text) {
     const words = text
       .toLowerCase()
@@ -67,71 +57,40 @@
     return VAGUE.has(words);
   }
 
-  function replaceLinkText(html, position, text) {
-    const body = parse(html);
-    const link = body.querySelectorAll("a[href]")[position];
-
-    link.textContent = text;
+  // A link can have a photo in it too, so that stays
+  function changeText(link, answer) {
+    link.replaceChildren(...link.querySelectorAll("img"), answer);
     link.removeAttribute("aria-label");
-    return body.innerHTML;
   }
 
-  function describe(block, text, change) {
+  function checkLink(link) {
+    const text = getText(link);
+
+    if (text === "" || !isVague(link.getAttribute("aria-label") || text)) {
+      return [];
+    }
+
     return {
-      block,
+      element: link,
       quote: text,
       title: __("This link doesn't say where it goes", "githugs-nudge"),
-      why: __("Some people listen to a list of just the links on a page. Yours has to make sense by itself.", "githugs-nudge"),
+      why: __(
+        "Some people listen to a list of just the links on a page. Yours has to make sense by itself.",
+        "githugs-nudge",
+      ),
       ask: {
         label: __("Where does it go?", "githugs-nudge"),
-        help: __("These words replace the ones in your link. Read the sentence again after.", "githugs-nudge"),
-        change,
+        help: __(
+          "These words replace the ones in your link. Read the sentence again after.",
+          "githugs-nudge",
+        ),
+        change: (answer) => changeText(link, answer),
       },
     };
   }
 
-  function findInText(block, name) {
-    const html = String(block.attributes[name] ?? "");
-
-    return [...parse(html).querySelectorAll("a[href]")].flatMap(
-      (link, position) => {
-        const label = link.getAttribute("aria-label") || link.textContent;
-
-        return isVague(label)
-          ? {
-              ...describe(block, link.textContent.trim(), (answer) => ({
-                attributes: { [name]: replaceLinkText(html, position, answer) },
-              })),
-              part: position,
-            }
-          : [];
-      },
-    );
-  }
-
-  function findInButton(block) {
-    const { url, text } = block.attributes;
-    const words = getText(text);
-
-    return url && isVague(words)
-      ? describe(block, words, (answer) => ({
-          attributes: { text: toHtml(answer) },
-        }))
-      : [];
-  }
-
   addCheck({
     id: "vague-links",
-
-    find(blocks) {
-      return blocks.flatMap((block) => {
-        if (block.name === "core/button") {
-          return findInButton(block);
-        }
-        return TEXT_BLOCKS[block.name]
-          ? findInText(block, TEXT_BLOCKS[block.name])
-          : [];
-      });
-    },
+    find: (post) => findAll(post, "a[href]").flatMap(checkLink),
   });
 })();

@@ -1,0 +1,107 @@
+{
+  "": {
+    "domain": "githugs-nudge",
+    "lang": "es",
+    "plural-forms": "nplurals=2; plural=(n != 1);"
+  },
+  "%1$d of %2$d": [
+    "%1$d de %2$d"
+  ],
+  "Back": [
+    "Atrás"
+  ],
+  "Headings work like an outline. When one is missing it sounds like part of the page is gone.": [
+    "Los encabezados funcionan como un esquema. Cuando falta uno parece que falta una parte de la página."
+  ],
+  "I didn't find anything to fix. I only check a few common things. Try your page with just a keyboard too.": [
+    "No encontré nada que arreglar. Solo reviso algunas cosas comunes. Prueba también tu página usando solo el teclado."
+  ],
+  "It's only decoration": [
+    "Es solo decoración"
+  ],
+  "Leave it bold": [
+    "Dejarlo en negrita"
+  ],
+  "Looks good!!": [
+    "¡Se ve bien!"
+  ],
+  "Make it a Heading %d": [
+    "Convertir en Encabezado %d"
+  ],
+  "Next": [
+    "Siguiente"
+  ],
+  "Nothing left to fix.": [
+    "No queda nada por arreglar."
+  ],
+  "Nudge": [
+    "Nudge"
+  ],
+  "One sentence is enough. You don't have to say it's a photo.": [
+    "Con una oración basta. No tienes que decir que es una foto."
+  ],
+  "Save": [
+    "Guardar"
+  ],
+  "Screen readers let people jump from heading to heading. Bold text gets skipped.": [
+    "Los lectores de pantalla permiten saltar de un encabezado a otro. El texto en negrita se pasa por alto."
+  ],
+  "Show me": [
+    "Muéstrame"
+  ],
+  "Show me how to fix it": [
+    "Muéstrame cómo arreglarlo"
+  ],
+  "Some people listen to a list of just the links on a page. Yours has to make sense by itself.": [
+    "Hay personas que escuchan una lista solo con los enlaces de la página. El tuyo tiene que entenderse por sí solo."
+  ],
+  "Someone who can't see it hears your description instead.": [
+    "Quien no pueda verla escuchará tu descripción."
+  ],
+  "Something like \"Video of the city council meeting\".": [
+    "Algo como \"Video de la reunión del concejo municipal\"."
+  ],
+  "These words replace the ones in your link. Read the sentence again after.": [
+    "Estas palabras reemplazan las de tu enlace. Vuelve a leer la oración después."
+  ],
+  "This embed needs a name": [
+    "Este contenido insertado necesita un nombre"
+  ],
+  "This link doesn't say where it goes": [
+    "Este enlace no dice a dónde lleva"
+  ],
+  "This looks like a heading but it's only bold": [
+    "Esto parece un encabezado pero solo está en negrita"
+  ],
+  "This photo is a link. Someone who can't see it won't know where it goes.": [
+    "Esta foto es un enlace. Quien no pueda verla no sabrá a dónde lleva."
+  ],
+  "This photo needs a description": [
+    "Esta foto necesita una descripción"
+  ],
+  "This photo's description is a file name": [
+    "La descripción de esta foto es el nombre del archivo"
+  ],
+  "This skips Heading %1$d and goes to Heading %2$d": [
+    "Esto se salta el Encabezado %1$d y pasa al Encabezado %2$d"
+  ],
+  "What is it?": [
+    "¿Qué es?"
+  ],
+  "What's happening in it?": [
+    "¿Qué está pasando en ella?"
+  ],
+  "Where does it go?": [
+    "¿A dónde lleva?"
+  ],
+  "Without one a screen reader only says \"frame\" and people have to guess what's in it.": [
+    "Sin un nombre el lector de pantalla solo dice \"marco\" y la gente tiene que adivinar qué hay ahí."
+  ],
+  "Write something first.": [
+    "Escribe algo primero."
+  ],
+  "%d thing to fix": [
+    "%d cosa por arreglar",
+    "%d cosas por arreglar"
+  ]
+}

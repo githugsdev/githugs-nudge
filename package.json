@@ -1,0 +1,14 @@
+{
+  "name": "githugs-nudge",
+  "private": true,
+  "description": "Tests for Nudge. The plugin itself has nothing to build.",
+  "license": "GPL-2.0-or-later",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "zip": "git archive --prefix=githugs-nudge/ --output=githugs-nudge.zip HEAD"
+  },
+  "devDependencies": {
+    "jsdom": "^26.0.0"
+  }
+}

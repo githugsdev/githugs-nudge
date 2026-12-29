@@ -1,0 +1,91 @@
+/*
+  NUDGE
+  Made by githugs
+
+  The buttons and fields are from WordPress so they match your editor
+*/
+
+.githugs-nudge {
+  padding: 1rem;
+}
+
+/* Only gets focus after you fix something and the next problem is right there */
+.githugs-nudge:focus {
+  outline: 0;
+}
+
+.githugs-nudge :is(h3, p) {
+  margin: 0;
+}
+.githugs-nudge h3 {
+  font-size: 1rem;
+  line-height: 1.35;
+  text-transform: none;
+}
+.githugs-nudge p {
+  line-height: 1.5;
+}
+
+.githugs-nudge .githugs-nudge-count {
+  margin-bottom: 0.5rem;
+  color: #50575e;
+}
+
+.githugs-nudge-problem,
+.githugs-nudge-problem form {
+  display: grid;
+  gap: 0.875rem;
+  justify-items: start;
+}
+.githugs-nudge-problem :is(form, .components-base-control) {
+  width: 100%;
+}
+
+.githugs-nudge-problem img {
+  max-width: 100%;
+  max-height: 11rem;
+  border-radius: 0.5rem;
+}
+
+/* The words from your post */
+.githugs-nudge-quote {
+  max-width: 100%;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.375rem;
+  background: #f0f0f0;
+  overflow-wrap: anywhere;
+}
+
+.githugs-nudge .githugs-nudge-missing {
+  color: #b32d2e;
+}
+
+/* Lines up the plain buttons with everything else */
+.githugs-nudge .is-tertiary {
+  padding-inline: 0;
+}
+
+.githugs-nudge-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.githugs-nudge-arrows {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #ddd;
+}
+
+.githugs-nudge-good {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.githugs-nudge-list {
+  margin: 0 0 1rem;
+  padding-left: 1.125rem;
+  list-style: disc;
+}

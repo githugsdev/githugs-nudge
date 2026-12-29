@@ -48,6 +48,12 @@
     );
   }
 
+  // Matches the headings you already have
+  function getFirstLevel(blocks) {
+    const first = blocks.find(({ name }) => name === "core/heading");
+    return first?.attributes.level === 3 ? 3 : 2;
+  }
+
   // Bold text in a quote is usually a name
   function getQuoted(blocks) {
     return new Set(
@@ -64,7 +70,7 @@
       const problems = [];
       const quoted = getQuoted(blocks);
       const lastBlock = blocks.at(-1);
-      let level = 2;
+      let level = getFirstLevel(blocks);
 
       for (const block of blocks) {
         if (block.name === "core/heading") {

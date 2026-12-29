@@ -26,6 +26,7 @@ function findInPost(html) {
       createElement: (type, props) => ({ type, props }),
       createRoot: () => ({ render: ({ type }) => type() }),
       useEffect() {},
+      useMemo: (make) => make(),
       useState: (start) => [typeof start === "function" ? start() : start, () => {}],
     },
   };
@@ -35,6 +36,9 @@ function findInPost(html) {
   for (const file of ["nudge.js", ...checks.map((name) => `checks/${name}`)]) {
     window.eval(readFileSync(new URL(file, JS), "utf8"));
   }
+
+  // This one needs a real WordPress
+  window.githugsNudge.useFeaturedImage = () => undefined;
 
   // Saves what it finds on the way to the box
   const { findProblems } = window.githugsNudge;

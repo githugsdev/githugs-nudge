@@ -19,10 +19,11 @@
     createRoot,
     Fragment,
     useEffect,
+    useMemo,
     useState,
   } = wp.element;
   const { __ } = wp.i18n;
-  const { countLeft, findProblems, parse, Problems, toHtml } =
+  const { countLeft, findProblems, parse, Problems, toHtml, useFeaturedImage } =
     window.githugsNudge;
 
   // ==================== DECLARATIONS ====================
@@ -274,7 +275,7 @@
 
   function getPost() {
     return {
-      problems: findProblems(readPost()),
+      blocks: readPost(),
       isVisual: Boolean(getVisualEditor()),
     };
   }
@@ -285,6 +286,27 @@
 
     useEffect(() => watchPost(update), []);
     return { ...post, update };
+  }
+
+  function getFeaturedId() {
+    return Number(document.getElementById("_thumbnail_id")?.value ?? 0);
+  }
+
+  // WordPress swaps out everything in the Featured image box when you pick a new one
+  function useFeaturedId() {
+    const [id, setId] = useState(getFeaturedId);
+
+    useEffect(() => {
+      const featuredBox = document.getElementById("postimagediv");
+      if (!featuredBox) {
+        return undefined;
+      }
+
+      const watcher = new MutationObserver(() => setId(getFeaturedId()));
+      watcher.observe(featuredBox, { childList: true, subtree: true });
+      return () => watcher.disconnect();
+    }, []);
+    return id;
   }
 
   // ==================== THE BOX ====================
@@ -352,7 +374,12 @@
   }
 
   function Nudge() {
-    const { problems, isVisual, update } = usePost();
+    const { blocks, isVisual, update } = usePost();
+    const featuredImage = useFeaturedImage(useFeaturedId());
+    const problems = useMemo(
+      () => findProblems([featuredImage, ...blocks].filter(Boolean)),
+      [blocks, featuredImage?.clientId, featuredImage?.attributes.alt],
+    );
     const [isFollowing, setIsFollowing] = useState(false);
     const isBoxShowing = useIsBoxShowing();
     const isAway = isFollowing && !isBoxShowing;

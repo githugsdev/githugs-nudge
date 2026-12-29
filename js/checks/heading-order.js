@@ -5,15 +5,16 @@
   const { __, sprintf } = wp.i18n;
   const { addCheck, getText } = window.githugsNudge;
 
-  // The title of your post is the Heading 1
-  const TITLE_LEVEL = 1;
+  // The title of your post is the Heading 1. Some sites start their posts with a Heading 3
+  // and that's a style, so a post can start with either one
+  const LOWEST_START = 3;
 
   addCheck({
     id: "heading-order",
 
     find(blocks) {
       const problems = [];
-      let previous = TITLE_LEVEL;
+      let previous;
 
       for (const block of blocks) {
         if (block.name !== "core/heading") {
@@ -21,9 +22,10 @@
         }
 
         const level = block.attributes.level ?? 2;
-        const expected = previous + 1;
+        const expected = previous ? previous + 1 : 2;
+        const lowest = previous ? expected : LOWEST_START;
 
-        if (level > expected) {
+        if (level > lowest) {
           problems.push({
             block,
             quote: getText(block.attributes.content),

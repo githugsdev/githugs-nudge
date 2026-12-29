@@ -187,7 +187,7 @@ test("goes in the order you read the post and looks inside groups", () => {
     findIds(
       makeBlock("group", {}, [paragraph('<a href="/x">here</a>')]),
       makeBlock("image", { url: "/a.jpg" }),
-      heading(3),
+      heading(4),
     ),
     ["vague-links", "alt-text", "heading-order"],
   );
@@ -213,4 +213,28 @@ test("leaves a bold line with a link in it alone", () => {
     ),
     [],
   );
+});
+
+// ==================== FEATURED IMAGE ====================
+
+test("checks the featured image and always asks for a description", () => {
+  const [problem] = find(
+    makeBlock("paragraph", { content: "Hi" }),
+    { ...makeBlock("image", { url: "/a.jpg", alt: "" }), name: "nudge/featured-image" },
+  );
+  assert.equal(problem.title, "Your featured image needs a description");
+  assert.equal(problem.choice, undefined);
+});
+
+// ==================== WHERE A POST STARTS ====================
+
+test("a post can start with a Heading 3", () => {
+  assert.equal(find(heading(3), heading(3), heading(4)).length, 0);
+  assert.deepEqual(findIds(heading(3), heading(5)), ["heading-order"]);
+  assert.deepEqual(findIds(heading(4)), ["heading-order"]);
+});
+
+test("bold text turns into the same heading as the others", () => {
+  const [problem] = find(paragraph("<b>Next</b>"), paragraph("Hi"), heading(3));
+  assert.equal(problem.fix.change().replaceWith.attributes.level, 3);
 });

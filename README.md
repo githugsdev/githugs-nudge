@@ -8,7 +8,7 @@ Try it at [githugs.dev/a11y](https://githugs.dev/a11y/).
 
 | Check | WCAG |
 | --- | --- |
-| Photos with no description, or a file name as the description | 1.1.1 |
+| Photos and featured images with no description, or a file name as the description | 1.1.1 |
 | Links and buttons that say things like "click here" | 2.4.4 |
 | Bold text pretending to be a heading | 1.3.1 |
 | Headings that skip a level | 1.3.1 |
@@ -44,6 +44,7 @@ It works in English and Spanish.
 | `js/nudge.js` | The parts every check uses |
 | `js/checks` | One file for each check |
 | `js/problems.js` | What you see when it finds something |
+| `js/featured-image.js` | Reads and saves the featured image's description |
 | `js/panel.js` | Nudge in the block editor |
 | `js/classic.js` | Nudge in the classic editor |
 | `languages/es.json` | Spanish |

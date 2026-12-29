@@ -5,7 +5,7 @@ Tags: accessibility, a11y, wcag, alt text, editor
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,7 +17,7 @@ Nudge shows you one problem at a time with the fix right there. It's for people 
 
 It finds:
 
-* Photos with no description, or a file name as the description
+* Photos with no description, or a file name as the description. It checks your featured image too
 * Links and buttons that say things like "click here"
 * Bold text pretending to be a heading
 * Headings that skip a level
@@ -48,6 +48,10 @@ Yes. You get a box next to your post, and it follows you when you scroll. It als
 No. It only helps you change your post.
 
 == Changelog ==
+
+= 0.3.0 =
+* Checks your featured image
+* A post can start with a Heading 2 or a Heading 3
 
 = 0.2.0 =
 * Works in the classic editor

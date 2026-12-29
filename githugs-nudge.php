@@ -3,7 +3,7 @@
  * Plugin Name:       Nudge
  * Plugin URI:        https://githugs.dev/a11y/
  * Description:       Spellcheck for accessibility. It finds the small things that make a post hard to use and helps you fix them right in the editor.
- * Version:           0.2.0
+ * Version:           0.3.0
  * Requires at least: 6.6
  * Requires PHP:      7.4
  * Author:            GitHugs
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const GITHUGS_NUDGE_VERSION = '0.2.0';
+const GITHUGS_NUDGE_VERSION = '0.3.0';
 
 /**
  * Loads the checks and what shows them. Both editors use these.
@@ -45,9 +45,17 @@ function githugs_nudge_load_checks() {
 	}
 
 	wp_enqueue_script(
+		'githugs-nudge-featured-image',
+		$url . 'js/featured-image.js',
+		array( $last, 'wp-api-fetch', 'wp-element' ),
+		GITHUGS_NUDGE_VERSION,
+		true
+	);
+
+	wp_enqueue_script(
 		'githugs-nudge-problems',
 		$url . 'js/problems.js',
-		array( $last, 'wp-a11y', 'wp-components', 'wp-element' ),
+		array( 'githugs-nudge-featured-image', 'wp-a11y', 'wp-components', 'wp-element' ),
 		GITHUGS_NUDGE_VERSION,
 		true
 	);

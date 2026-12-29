@@ -73,7 +73,7 @@
   }
 
   // The fixes need the post to be showing. In the Text tab you get a button to go there
-  function Actions({ problem, onFix, showInPost }) {
+  function Actions({ problem, didFail, onFix, showInPost }) {
     const { ask, block, choice, fix } = problem;
 
     return el(
@@ -103,21 +103,33 @@
             },
             choice.label,
           ),
-        el(
-          Button,
-          {
-            variant: "tertiary",
-            onClick: () => showInPost(block),
-            __next40pxDefaultSize: true,
-          },
-          __("Show me", "githugs-nudge"),
-        ),
+        // The featured image saves itself because it isn't in the post
+        !block.save &&
+          el(
+            Button,
+            {
+              variant: "tertiary",
+              onClick: () => showInPost(block),
+              __next40pxDefaultSize: true,
+            },
+            __("Show me", "githugs-nudge"),
+          ),
       ),
+      didFail &&
+        el(
+          "p",
+          { className: "githugs-nudge-missing", role: "alert" },
+          __(
+            "That didn't save. You might need someone who can edit this photo in the Media Library.",
+            "githugs-nudge",
+          ),
+        ),
     );
   }
 
-  function Problem({ problem, instead, ...actions }) {
-    const { photo, quote, title, why } = problem;
+  function Problem({ problem, instead, ...rest }) {
+    const { block, photo, quote, title, why } = problem;
+    const actions = el(Actions, { problem, ...rest });
 
     return el(
       "div",
@@ -126,7 +138,7 @@
       photo && el("img", { src: photo, alt: "" }),
       quote && el("p", { className: "githugs-nudge-quote" }, quote),
       el("p", null, why),
-      instead ?? el(Actions, { problem, ...actions }),
+      block.save ? actions : (instead ?? actions),
     );
   }
 
@@ -161,6 +173,7 @@
   // Each editor changes the post its own way, so it gives me makeChange and showInPost
   function Problems({ problems, makeChange, showInPost, instead }) {
     const [position, setPosition] = useState(0);
+    const [didFail, setDidFail] = useState(false);
     const area = useRef();
     const justFixed = useRef(false);
     const count = problems.length;
@@ -177,12 +190,20 @@
       }
     }, [problems]);
 
-    function handleFix(block, change) {
+    async function handleFix(block, change) {
       justFixed.current = true;
-      makeChange(block, change);
+
+      if (block.save) {
+        const didSave = await block.save(change.attributes);
+        justFixed.current &&= didSave;
+        setDidFail(!didSave);
+      } else {
+        makeChange(block, change);
+      }
     }
 
     function move(step) {
+      setDidFail(false);
       setPosition((current + step + count) % count);
     }
 
@@ -213,6 +234,7 @@
             el(Problem, {
               key: problems[current].id,
               problem: problems[current],
+              didFail,
               onFix: handleFix,
               showInPost,
               instead,

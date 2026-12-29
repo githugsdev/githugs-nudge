@@ -14,7 +14,8 @@
   const { PluginPrePublishPanel, PluginSidebar } = wp.editor;
   const { createElement: el, Fragment, useDeferredValue, useMemo } = wp.element;
   const { __ } = wp.i18n;
-  const { countLeft, findProblems, Problems } = window.githugsNudge;
+  const { countLeft, findProblems, Problems, useFeaturedImage } =
+    window.githugsNudge;
 
   const PLUGIN = "githugs-nudge";
   const SIDEBAR = "nudge";
@@ -28,10 +29,19 @@
     return getBlocks(postContent);
   }
 
+  function getFeaturedId(select) {
+    return select("core/editor").getEditedPostAttribute("featured_media");
+  }
+
   // Waits for a pause so it never slows down your typing
   function useProblems() {
     const blocks = useDeferredValue(useSelect(getPostBlocks, []));
-    return useMemo(() => findProblems(blocks), [blocks]);
+    const featuredImage = useFeaturedImage(useSelect(getFeaturedId, []));
+
+    return useMemo(
+      () => findProblems([featuredImage, ...blocks].filter(Boolean)),
+      [blocks, featuredImage?.clientId, featuredImage?.attributes.alt],
+    );
   }
 
   // These are normal edits, so undo works on all of them

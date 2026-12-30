@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name:       Nudge
+ * Plugin Name:       GitHugs Nudge: Accessibility Checker
  * Plugin URI:        https://githugs.dev/wcag/nudge/
  * Description:       Spellcheck for accessibility. It finds the small things that make a post hard to use and helps you fix them right in the classic editor.
- * Version:           0.4.0
+ * Version:           0.4.1
  * Requires at least: 6.6
  * Requires PHP:      7.4
  * Author:            GitHugs
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const GITHUGS_NUDGE_VERSION = '0.4.0';
+const GITHUGS_NUDGE_VERSION = '0.4.1';
 
 // ==================== WHERE IT SHOWS UP ====================
 

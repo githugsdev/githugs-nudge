@@ -1,4 +1,4 @@
-# Nudge
+# GitHugs Nudge
 
 Spellcheck for accessibility in classic WordPress. It finds the small things that make a post hard to use and helps you fix them right in the editor.
 

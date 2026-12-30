@@ -1,11 +1,11 @@
-=== Nudge ===
-Contributors: kirenia
+=== GitHugs Nudge: Accessibility Checker ===
+Contributors: githugs
 Donate link: https://ko-fi.com/githugs
 Tags: accessibility, a11y, wcag, alt text, classic editor
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.4.0
+Stable tag: 0.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -48,6 +48,9 @@ No. It's only for the classic editor. You get a box next to your post, and it fo
 No. It only helps you change your post.
 
 == Changelog ==
+
+= 0.4.1 =
+* New name, GitHugs Nudge
 
 = 0.4.0 =
 * Only for the classic editor now

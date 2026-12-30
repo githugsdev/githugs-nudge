@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       Nudge
- * Plugin URI:        https://githugs.dev/a11y/
+ * Plugin URI:        https://githugs.dev/wcag/nudge/
  * Description:       Spellcheck for accessibility. It finds the small things that make a post hard to use and helps you fix them right in the classic editor.
  * Version:           0.4.0
  * Requires at least: 6.6

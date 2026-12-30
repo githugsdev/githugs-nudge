@@ -2,7 +2,7 @@
 
 Spellcheck for accessibility in classic WordPress. It finds the small things that make a post hard to use and helps you fix them right in the editor.
 
-Try it at [githugs.dev/a11y](https://githugs.dev/a11y/).
+Try it at [githugs.dev/wcag/nudge](https://githugs.dev/wcag/nudge/).
 
 ## What it finds
 

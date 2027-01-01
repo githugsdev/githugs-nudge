@@ -56,7 +56,7 @@ It only runs in the editor. Your visitors never download any of it and nothing y
 
 ## Support my projects
 
-If it helps you, you can [support me on Ko-fi](https://ko-fi.com/githugs).
+If it helps you then you can [support me on Ko-fi](https://ko-fi.com/githugs).
 
 ## License
 
